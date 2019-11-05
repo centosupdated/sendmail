@@ -19,7 +19,7 @@
 Summary: A widely used Mail Transport Agent (MTA)
 Name: sendmail
 Version: 8.15.2
-Release: 31%{?dist}
+Release: 32%{?dist}
 License: Sendmail
 Group: System Environment/Daemons
 URL: http://www.sendmail.org/
@@ -92,6 +92,8 @@ Patch28: sendmail-8.15.2-openssl-1.1.0-fix.patch
 Patch29: sendmail-8.15.2-format-security.patch
 # rhbz#1473971
 Patch30: sendmail-8.15.2-openssl-1.1.0-ecdhe-fix.patch
+# Upstream patch:
+Patch31: sendmail-8.16.0.29-fix-covscan-issues.patch
 Buildroot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires: libdb-devel
 BuildRequires: libnsl2-devel
@@ -204,6 +206,7 @@ cp devtools/M4/UNIX/{,shared}library.m4
 %patch28 -p1 -b .openssl-1.1.0-fix
 %patch29 -p1 -b .format-security
 %patch30 -p1 -b .openssl-1.1.0-ecdhe-fix
+%patch31 -p1 -b .fix-covscan-issues
 
 for f in RELEASE_NOTES contrib/etrn.0; do
 	iconv -f iso8859-1 -t utf8 -o ${f}{_,} &&
@@ -710,6 +713,10 @@ exit 0
 
 
 %changelog
+* Fri May 03 2019 Ondřej Lysoněk <olysonek@redhat.com> - 8.15.2-32
+- Fix issues discovered by Coverity scan
+- Resolves: rhbz#1602689
+
 * Mon Nov 19 2018 Jaroslav Škarvada <jskarvad@redhat.com> - 8.15.2-31
 - Used _prefix macro for /usr
   Resolves: rhbz#1650256
