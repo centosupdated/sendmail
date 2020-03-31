@@ -26,7 +26,7 @@
 Summary: A widely used Mail Transport Agent (MTA)
 Name: sendmail
 Version: 8.14.7
-Release: 5%{?dist}
+Release: 6%{?dist}
 License: Sendmail
 Group: System Environment/Daemons
 URL: http://www.sendmail.org/
@@ -112,6 +112,9 @@ Patch28: sendmail-8.14.7-tls11-12-config-options.patch
 # have MX record pointing to the CNAME
 # patch backported from upstream
 Patch29: sendmail-8.14.7-ipv6-mx-cname-fix.patch
+# add support for SSL_CTX_use_certificate_chain_file(), #1596725
+# patch backported from upstream
+Patch30: sendmail-8.14.7-tls-use-certificate-chain-file.patch
 Buildroot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires: tcp_wrappers-devel
 BuildRequires: libdb-devel
@@ -237,6 +240,7 @@ cp devtools/M4/UNIX/{,shared}library.m4
 %patch27 -p1 -b .client-port
 %patch28 -p1 -b .tls11-12-config-options
 %patch29 -p1 -b .ipv6-mx-cname-fix
+%patch30 -p1 -b .tls-use-certificate-chain-file
 
 for f in RELEASE_NOTES contrib/etrn.0; do
 	iconv -f iso8859-1 -t utf8 -o ${f}{_,} &&
@@ -250,7 +254,7 @@ sed -i 's|/usr/local/bin/perl|%{_bindir}/perl|' contrib/*.pl
 cat > redhat.config.m4 << EOF
 define(\`confMAPDEF', \`-DNEWDB -DNIS -DHESIOD -DMAP_REGEX -DSOCKETMAP -DNAMED_BIND=1')
 define(\`confOPTIMIZE', \`\`\`\`${RPM_OPT_FLAGS}'''')
-define(\`confENVDEF', \`-I%{_includedir}/libdb -I/usr/kerberos/include -Wall -DXDEBUG=0 -DTCPWRAPPERS -DNETINET6 -DHES_GETMAILHOST -DUSE_VENDOR_CF_PATH=1 -D_FFR_TLS_1 -D_FFR_LINUX_MHNL -D_FFR_QOS -D_FFR_TLS_EC')
+define(\`confENVDEF', \`-I%{_includedir}/libdb -I/usr/kerberos/include -Wall -DXDEBUG=0 -DTCPWRAPPERS -DNETINET6 -DHES_GETMAILHOST -DUSE_VENDOR_CF_PATH=1 -D_FFR_LINUX_MHNL -D_FFR_QOS')
 define(\`confLIBDIRS', \`-L/usr/kerberos/%{_lib}')
 define(\`confLIBS', \`-lnsl -lwrap -lhesiod -lcrypt -ldb -lresolv %{?relro:%{relro}}')
 define(\`confMANOWN', \`root')
@@ -287,7 +291,7 @@ EOF
 
 %if "%{with_tls}" == "yes"
 cat >> redhat.config.m4 << EOF
-APPENDDEF(\`conf_sendmail_ENVDEF', \`-DSTARTTLS')dnl
+APPENDDEF(\`conf_sendmail_ENVDEF', \`-DSTARTTLS -D_FFR_TLS_1 -D_FFR_TLS_EC -D_FFR_TLS_USE_CERTIFICATE_CHAIN_FILE')dnl
 APPENDDEF(\`conf_sendmail_LIBS', \`-lssl -lcrypto')dnl
 EOF
 %endif
@@ -761,6 +765,11 @@ fi
 %{_initrddir}/sendmail
 
 %changelog
+* Thu Jul 25 2019 Jaroslav Škarvada <jskarvad@redhat.com> - 8.14.7-6
+- Use SSL_CTX_use_certificate_chain_file() to handle intermediate
+  certificates passed additionally in confSERVER_CERT
+  Resolves: rhbz#1596725
+
 * Thu Mar 23 2017 Jaroslav Škarvada <jskarvad@redhat.com> - 8.14.7-5
 - Explicitly enabled sm-client statistics
   Resolves: rhbz#890585
