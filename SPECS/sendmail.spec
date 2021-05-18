@@ -19,7 +19,7 @@
 Summary: A widely used Mail Transport Agent (MTA)
 Name: sendmail
 Version: 8.15.2
-Release: 32%{?dist}
+Release: 34%{?dist}
 License: Sendmail
 Group: System Environment/Daemons
 URL: http://www.sendmail.org/
@@ -94,6 +94,10 @@ Patch29: sendmail-8.15.2-format-security.patch
 Patch30: sendmail-8.15.2-openssl-1.1.0-ecdhe-fix.patch
 # Upstream patch:
 Patch31: sendmail-8.16.0.29-fix-covscan-issues.patch
+# Enable sendmail to stop using STARTTLS after a certain amount of previous failures
+# rhbz#1868041
+Patch32: sendmail-8.15.2-tlsfallback.patch
+
 Buildroot: %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 BuildRequires: libdb-devel
 BuildRequires: libnsl2-devel
@@ -207,6 +211,7 @@ cp devtools/M4/UNIX/{,shared}library.m4
 %patch29 -p1 -b .format-security
 %patch30 -p1 -b .openssl-1.1.0-ecdhe-fix
 %patch31 -p1 -b .fix-covscan-issues
+%patch32 -p1
 
 for f in RELEASE_NOTES contrib/etrn.0; do
 	iconv -f iso8859-1 -t utf8 -o ${f}{_,} &&
@@ -659,12 +664,12 @@ exit 0
 %config(noreplace) %{maildir}/virtusertable
 
 %ghost %{maildir}/aliasesdb-stamp
-%ghost %{maildir}/virtusertable.db
-%ghost %{maildir}/access.db
-%ghost %{maildir}/domaintable.db
-%ghost %{maildir}/mailertable.db
+%ghost %attr(0640, root,root) %verify(not md5 size mtime) %{maildir}/virtusertable.db
+%ghost %attr(0640, root,root) %verify(not md5 size mtime) %{maildir}/access.db
+%ghost %attr(0640, root,root) %verify(not md5 size mtime) %{maildir}/domaintable.db
+%ghost %attr(0640, root,root) %verify(not md5 size mtime) %{maildir}/mailertable.db
 
-%ghost %{spooldir}/clientmqueue/sm-client.st
+%ghost %attr(0660, smmsp, smmsp) %verify(not md5 size mtime) %{spooldir}/clientmqueue/sm-client.st
 
 %{_unitdir}/sendmail.service
 %{_unitdir}/sm-client.service
@@ -713,6 +718,14 @@ exit 0
 
 
 %changelog
+* Tue Dec 01 2020 Tomas Korbar <tkorbar@redhat.com> - 8.15.2-34
+- Fix verification of ghost files
+- Resolves: rhbz#1730804
+
+* Tue Sep 08 2020 Tomas Korbar <tkorbar@redhat.com> - 8.15.2-33
+- Backport confTLS_FALLBACK_TO_CLEAR option
+- Resolves: rhbz#1868041
+
 * Fri May 03 2019 Ondřej Lysoněk <olysonek@redhat.com> - 8.15.2-32
 - Fix issues discovered by Coverity scan
 - Resolves: rhbz#1602689
